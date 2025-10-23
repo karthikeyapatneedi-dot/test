@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LED Control</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>LED Control</h1>
+  <div id="ledToggle" class="toggle-btn"></div>
+
+  <script>
+    const toggle = document.getElementById('ledToggle');
+    const firebaseURL = 'https://smart-watch-8c78e-default-rtdb.firebaseio.com/Led.json';
+    let ledState = 0;
+
+    // Function to update Firebase
+    function updateFirebase(value) {
+      fetch(firebaseURL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(value)
+      })
+      .then(response => response.json())
+      .then(data => console.log("Updated LED value:", data))
+      .catch(error => console.error("Error updating Firebase:", error));
+    }
+
+    // Toggle LED on click
+    toggle.addEventListener('click', () => {
+      ledState = ledState === 0 ? 1 : 0;
+      toggle.classList.toggle('active', ledState === 1);
+      updateFirebase(ledState);
+    });
+
+    // Function to handle realtime updates via Firebase Streaming
+    function listenFirebase() {
+      const evtSource = new EventSource('https://smart-watch-8c78e-default-rtdb.firebaseio.com/Led.json?print=pretty&ns=smart-watch-8c78e-default-rtdb');
+      evtSource.onmessage = function(event) {
+        if(event.data) {
+          try {
+            const value = JSON.parse(event.data);
+            if(value !== ledState) {
+              ledState = value;
+              toggle.classList.toggle('active', ledState === 1);
+              console.log("Realtime LED value:", ledState);
+            }
+          } catch(e) {
+            console.error("Error parsing Firebase event data:", e);
+          }
+        }
+      }
+      evtSource.onerror = function(err) {
+        console.error("Firebase stream error:", err);
+      }
+    }
+
+    listenFirebase(); // start listening immediately
+  </script>
+</body>
+</html>
